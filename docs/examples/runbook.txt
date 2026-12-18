@@ -1,0 +1,1 @@
+When a staging release reports a database connection refused error, check the configured hostname and port against the staging database endpoint. Confirm the database service is listening and the application can reach it. If the error persists after one retry, pause the rollout and contact the database on-call engineer with the release ID and timestamp.

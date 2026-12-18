@@ -1,0 +1,75 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: cloudops
+      POSTGRES_DB: cloudops
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the root .env}
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U cloudops -d cloudops"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  ai:
+    build: ./ai-service
+    environment:
+      AI_INTERNAL_TOKEN: ${AI_INTERNAL_TOKEN:?Set AI_INTERNAL_TOKEN}
+      AI_MODE: ${AI_MODE:-demo}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      OPENROUTER_MODEL: ${OPENROUTER_MODEL:-}
+      EMBEDDING_MODE: ${EMBEDDING_MODE:-lexical}
+      QDRANT_URL: ${QDRANT_URL:-}
+      QDRANT_API_KEY: ${QDRANT_API_KEY:-}
+    volumes:
+      - documents:/app/data
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+  migrate:
+    build: ./backend
+    command: ["node","node_modules/prisma/build/index.js","migrate","deploy"]
+    environment:
+      DATABASE_URL: postgresql://cloudops:${POSTGRES_PASSWORD}@db:5432/cloudops
+    depends_on:
+      db: {condition: service_healthy}
+  backend:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql://cloudops:${POSTGRES_PASSWORD}@db:5432/cloudops
+      AI_INTERNAL_TOKEN: ${AI_INTERNAL_TOKEN}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET}
+      STORAGE_PROVIDER: ${STORAGE_PROVIDER:-local}
+      LEGACY_LOG_STORAGE: local
+      R2_ACCOUNT_ID: ${R2_ACCOUNT_ID:-}
+      R2_BUCKET: ${R2_BUCKET:-}
+      R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:-}
+      R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:-}
+      AI_SERVICE_URL: http://ai:8000
+      PORT: 3001
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      ai: {condition: service_healthy}
+    volumes:
+      - logs:/app/uploads
+    ports: ["127.0.0.1:${API_PORT:-3001}:3001"]
+    healthcheck:
+      test: ["CMD","node","-e","fetch('http://localhost:3001/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 4s
+      retries: 12
+  frontend:
+    build: ./frontend
+    environment:
+      BACKEND_URL: http://backend:3001
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://localhost:3000}
+    depends_on:
+      backend: {condition: service_healthy}
+    ports: ["127.0.0.1:${WEB_PORT:-3000}:3000"]
+volumes:
+  postgres:
+  documents:
+  logs:

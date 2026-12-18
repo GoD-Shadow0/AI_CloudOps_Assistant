@@ -1,0 +1,19 @@
+{
+  "name": "ai-cloudops-assistant",
+  "private": true,
+  "scripts": {
+    "local": "node backend/scripts/local.mjs",
+    "local:openrouter": "node backend/scripts/local.mjs --openrouter",
+    "local:r2": "node backend/scripts/local.mjs --r2",
+    "local:cloud": "node backend/scripts/local.mjs --r2 --openrouter",
+    "local:qdrant": "node backend/scripts/local.mjs --qdrant",
+    "local:full": "node backend/scripts/local.mjs --qdrant --r2 --openrouter",
+    "local:neon": "node backend/scripts/local.mjs --neon --qdrant --r2 --openrouter",
+    "check:neon": "node backend/scripts/check-neon.mjs",
+    "check:qdrant": "node backend/scripts/local.mjs --check-qdrant",
+    "check:r2": "node backend/scripts/check-r2.mjs",
+    "check:openrouter": "node backend/scripts/local.mjs --check-openrouter",
+    "test:stack": "node backend/scripts/local.mjs --test",
+    "build": "npm --prefix backend run build && npm --prefix frontend run build"
+  }
+}

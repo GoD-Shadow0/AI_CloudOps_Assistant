@@ -1,0 +1,3 @@
+ERROR Database connection refused
+WARN Retrying database connection
+ERROR Application startup failed

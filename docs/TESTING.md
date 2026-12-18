@@ -1,0 +1,35 @@
+# Verification
+
+From a prepared workspace, run the following in PowerShell. The backend and frontend use their checked-in npm lock files. Backend e2e and stack tests own their databases.
+
+```powershell
+npm.cmd --prefix backend run lint
+npm.cmd --prefix frontend run lint
+npm.cmd --prefix backend test -- --runInBand
+npm.cmd --prefix backend run test:e2e
+Push-Location ai-service
+& ./.venv/Scripts/python.exe -m ruff check app tests train.py
+& ./.venv/Scripts/python.exe -m pytest -q
+Pop-Location
+npm.cmd run build
+$env:PLAYWRIGHT_CHANNEL='chrome'
+npm.cmd run test:stack
+node scripts/verify-compose.mjs
+```
+
+For bundled Chromium, leave PLAYWRIGHT_CHANNEL unset and run `npx playwright install chromium` in frontend. Linux CI installs its system dependencies with `npx playwright install --with-deps chromium`.
+
+| Check | Coverage |
+| --- | --- |
+| Jest unit/controller tests | Auth, ownership, project/deployment services, logs, storage compensation and R2 signing with a local transport double |
+| Supertest | Real multipart parsing, size boundary, invalid content, duplicate parts, PostgreSQL metadata, byte-for-byte download, scoped grants, rollback, tenant isolation and dashboard totals |
+| Standalone backend e2e | A fresh PGlite PostgreSQL engine loads checked-in SQL migrations and accepts Prisma traffic over its socket. The test pool uses one connection for this single-connection engine |
+| Native stack | Fresh PostgreSQL cluster, Prisma migrate deploy, FastAPI, NestJS and production Next.js. Authenticated API tests also cover persisted analysis, prediction, report generation and denial of cross-user PDF downloads |
+| Playwright | Register and log in, create a project and deployment, update status, upload and preview a log, compare downloaded bytes, run demo analysis, obtain a prediction, download a PDF, index a runbook, inspect its citation, sign out and sign back in on mobile to find the saved report |
+| Pytest | Internal auth, validation, credential masking, provider timeout/error/malformed output, tenant filtering and erasure, grounded citations, unsupported questions, model provenance and PDF renderer |
+| Compose | Builds all service images, waits for migrations and health, runs the real browser workflow, and tears down the isolated test project |
+| Manual AI checks | Use the semantic warm-up and query a known runbook. Real OpenRouter, remote Qdrant and R2 account smoke tests require configured services and approval |
+
+Browser screenshots, the downloaded verification PDF, and failure traces are under the ignored .runtime directory. Native and Compose browser runs use the same routine. Run them sequentially to keep those artifacts distinct.
+
+The default tests use a labelled demo engine or mocked upstream OpenRouter responses. The stored prediction is actual inference using a model trained on synthetic data. See [project status](PROJECT_STATUS.md) for executed results and verification boundaries.
