@@ -22,27 +22,51 @@ export const findings = z.object({
 });
 @Injectable()
 export class AiClient {
+  // Wake a sleeping private service without replaying a POST or an AI call.
+  private async waitUntilReady(url: URL, budgetMs: number) {
+    const health = new URL('/health', url);
+    const deadline = Date.now() + budgetMs;
+    let delay = 500;
+    while (Date.now() < deadline) {
+      const remaining = deadline - Date.now();
+      if (remaining <= 0) break;
+      const probe = await fetch(health, {
+        signal: AbortSignal.timeout(Math.min(3000, remaining)),
+        redirect: 'error',
+      }).catch(() => null);
+      if (probe) {
+        await probe.body?.cancel();
+        if (probe.ok) return;
+        if (![502, 503, 504].includes(probe.status)) break;
+      }
+      if (Date.now() + delay >= deadline) break;
+      await new Promise((resolve) => setTimeout(resolve, delay));
+      delay = Math.min(2000, delay * 2);
+    }
+    throw new ServiceUnavailableException('AI service unavailable');
+  }
+
   async request(path: string, payload: unknown) {
     const token = process.env.AI_INTERNAL_TOKEN;
     if (!token)
       throw new ServiceUnavailableException('AI service token is missing');
+    const url = new URL(
+      '/internal/' + path,
+      process.env.AI_SERVICE_URL || 'http://127.0.0.1:8000',
+    );
+    // The queued analysis has a 120s lease. Interactive calls have a 50s gateway.
+    await this.waitUntilReady(url, path === 'analyze' ? 25000 : 8000);
     let response: Response;
     try {
-      response = await fetch(
-        new URL(
-          '/internal/' + path,
-          process.env.AI_SERVICE_URL || 'http://127.0.0.1:8000',
-        ),
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'X-Internal-Token': token,
-          },
-          body: JSON.stringify(payload),
-          signal: AbortSignal.timeout(40000),
+      response = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Internal-Token': token,
         },
-      );
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(40000),
+      });
     } catch (error) {
       if ((error as Error).name === 'TimeoutError')
         throw new GatewayTimeoutException('AI service timed out');
