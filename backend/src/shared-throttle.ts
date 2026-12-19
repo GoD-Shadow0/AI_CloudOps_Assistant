@@ -2,6 +2,7 @@ import { ServiceUnavailableException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import type { ThrottlerStorage } from '@nestjs/throttler';
 import type { Request } from 'express';
+import { isIP } from 'node:net';
 import { PrismaService } from './prisma/prisma.service';
 
 export function tracker(jwt: JwtService, request: Request) {
@@ -18,6 +19,17 @@ export function tracker(jwt: JwtService, request: Request) {
       // Invalid tokens still consume the anonymous budget.
     }
   }
+  // Only use the edge-supplied address on Railway's public ingress. Do not
+  // enable general Express trust proxy or consume an arbitrary forwarded chain.
+  const domain = process.env.RAILWAY_PUBLIC_DOMAIN;
+  const edge = request.headers['x-real-ip'];
+  if (
+    domain &&
+    request.hostname === domain &&
+    typeof edge === 'string' &&
+    isIP(edge)
+  )
+    return 'ip:' + edge;
   return 'ip:' + (request.ip || request.socket.remoteAddress || 'unknown');
 }
 
