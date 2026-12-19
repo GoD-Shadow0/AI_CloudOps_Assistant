@@ -38,7 +38,7 @@ The versioned logistic regression uses historical failure rate, prior deployment
 
 Docker Compose rebuilt the application and passed the same browser workflow as the native installation. The verifier removed its disposable containers, volumes, network and application images.
 
-Both production builds and linters passed. The backend passed 63 unit tests, 9 HTTP tests and 3 Neon configuration checks. The AI service passed 17 tests. The native stack applied all eight migrations, repeated the HTTP suite and passed the Chrome workflow. With owner authorization, Prisma applied four pending migrations to the existing Neon database. The original tables matched their pre-migration counts and SHA-256 fingerprints. See the [verification record](PROJECT_STATUS.md) and [test commands](TESTING.md).
+Both production builds and linters passed. The backend passed 63 unit tests, 10 HTTP tests and 3 Neon configuration checks. The AI service passed 17 tests. The native stack applied all eight migrations, repeated the HTTP suite and passed the release and pagination browser workflows. With owner authorization, Prisma applied four pending migrations to the existing Neon database. The original tables matched their pre-migration counts and SHA-256 fingerprints. See the [verification record](PROJECT_STATUS.md) and [test commands](TESTING.md).
 
 Local semantic retrieval ran against embedded Qdrant. Live OpenRouter checks verified log evidence and a cited runbook answer using synthetic data. The live R2 adapter check verified upload, exact byte retrieval, deletion and a subsequent 404 for one synthetic object. Qdrant Cloud passed live semantic retrieval, tenant isolation and synthetic document cleanup.
 

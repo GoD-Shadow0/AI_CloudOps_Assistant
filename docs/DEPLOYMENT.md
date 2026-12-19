@@ -4,7 +4,9 @@
 
 The [Vercel production alias](https://ai-cloudops-assistant.vercel.app) points to the staging stack. The [public backend health endpoint](https://backend-staging-f0e9db30.up.railway.app/health) is on Railway. FastAPI has no public domain. The deployment uses Vercel Hobby and Railway Free. The backend connects to Neon and R2. FastAPI connects to Qdrant Cloud and the free OpenRouter model documented in [local setup](LOCAL_SETUP.md#openrouter-on-the-native-launcher).
 
-Railway service settings are configured directly. The backend runs a read-only Neon check before deployment. Migrations are administered separately. The backend is pinned to `565fa5b` and FastAPI to `f61c17d`. The frontend was deployed from `frontend/` with the Vercel CLI. A GitHub push runs CI and leaves those hosted versions unchanged.
+Railway service settings are configured directly. The backend runs a read-only Neon check before deployment. Migrations are administered separately. The paginated release uses `92adbe3` for NestJS and the Vercel frontend and `f61c17d` for FastAPI. The frontend was deployed from `frontend/` with the Vercel CLI. A GitHub push runs CI and leaves those hosted versions unchanged.
+
+Deploy the backend first. The paginated frontend requires `GET /workspace`, which returns 401 for a signed-out request. When reverting to a backend without that endpoint, restore the earlier frontend first. This release requires no database migration.
 
 For a release, check CI for the exact revision, record the previous pins and Vercel deployment, and update only the affected services. Use `vercel deploy --prod` from the linked frontend directory for a frontend release. Rebuild when the transfer origin changes. Run the [hosted checks](TESTING.md#hosted-checks) and [release walkthrough](../README.md#demonstrate-a-release-review). If a release fails, restore the previous compatible service pins or Vercel deployment. Review schema compatibility before rolling back code.
 

@@ -2,10 +2,11 @@
 
 ## Hosted verification · December 19, 2026
 
-The [live demo](https://ai-cloudops-assistant.vercel.app) runs on Vercel Hobby with a public Railway staging backend and a private AI service. [GitHub Actions passed](https://github.com/GoD-Shadow0/AI_CloudOps_Assistant/actions/runs/50462401977) for backend revision `565fa5b`. Local checks passed 63 backend unit tests, nine integration tests, lint and the backend build.
+The [live demo](https://ai-cloudops-assistant.vercel.app) runs on Vercel Hobby with a public Railway staging backend and a private AI service. [GitHub Actions passed](https://github.com/GoD-Shadow0/AI_CloudOps_Assistant/actions/runs/50464673090) for release `92adbe3`. Checks included 63 backend unit tests, ten integration tests, both builds, lint, the local stack and Docker Compose.
 
 | Area | Observed result |
 | --- | --- |
+| Pagination | With 12 live test deployments, Chrome recorded one initial gateway request. The second page contained two rows. Reload, status filtering, page size, filename search and the logs, analysis and prediction histories passed. This measures request count, not end-to-end latency. |
 | Browser | Registration, project and deployment creation, status update, R2 log preview and exact download, prediction, PDF generation, cited chat, mobile logout, login and saved report access passed. |
 | Analysis | A single click completed with one successful analysis POST. The live AI service was awake. A delayed local server verified startup recovery. Simulated HTTP 502 responses verified one retry and a stop after a second failure. |
 | Account separation | Two hosted sessions verified secure cookie flags, denied cross-account reads and independent dashboard totals. Neon confirmed zero temporary accounts and zero outstanding deletion jobs after cleanup. |
