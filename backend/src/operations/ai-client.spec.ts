@@ -63,6 +63,39 @@ describe('AI service readiness', () => {
     expect(probe).toHaveBeenCalledTimes(1);
   });
 
+  it.each([200, 502])(
+    'retries invalid analysis once, then handles %i',
+    async (status) => {
+      const calls = jest
+        .spyOn(global, 'fetch')
+        .mockResolvedValueOnce(new Response('ok'))
+        .mockResolvedValueOnce(new Response('invalid', { status: 502 }))
+        .mockResolvedValueOnce(new Response('result', { status }));
+      const pending = client.request('analyze', { log: 'example' });
+      const outcome =
+        status === 200
+          ? expect(pending).resolves.toHaveProperty('status', 200)
+          : expect(pending).rejects.toThrow(
+              'AI provider returned an invalid response',
+            );
+      await jest.advanceTimersByTimeAsync(1000);
+      await outcome;
+      expect(calls).toHaveBeenCalledTimes(3);
+      expect(calls.mock.calls[2][1]?.body).toEqual(
+        calls.mock.calls[1][1]?.body,
+      );
+    },
+  );
+
+  it('does not retry a 502 when indexing a document', async () => {
+    const calls = jest
+      .spyOn(global, 'fetch')
+      .mockResolvedValueOnce(new Response('ok'))
+      .mockResolvedValueOnce(new Response(null, { status: 502 }));
+    await expect(client.request('documents', {})).rejects.toThrow();
+    expect(calls).toHaveBeenCalledTimes(2);
+  });
+
   it.each([401, 429, 503, 504])(
     'never replays a POST after HTTP %i',
     async (status) => {

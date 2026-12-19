@@ -56,17 +56,26 @@ export class AiClient {
     );
     // The queued analysis has a 120s lease. Interactive calls have a 50s gateway.
     await this.waitUntilReady(url, path === 'analyze' ? 25000 : 8000);
+    // The analysis endpoint returns 502 for unusable provider output, including
+    // unverifiable evidence. Retry once within the job lease, never on timeout.
+    const options = {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Internal-Token': token,
+      },
+      body: JSON.stringify(payload),
+    };
+    const send = () =>
+      fetch(url, { ...options, signal: AbortSignal.timeout(40000) });
     let response: Response;
     try {
-      response = await fetch(url, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Internal-Token': token,
-        },
-        body: JSON.stringify(payload),
-        signal: AbortSignal.timeout(40000),
-      });
+      response = await send();
+      if (path === 'analyze' && response.status === 502) {
+        await response.body?.cancel();
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+        response = await send();
+      }
     } catch (error) {
       if ((error as Error).name === 'TimeoutError')
         throw new GatewayTimeoutException('AI service timed out');
