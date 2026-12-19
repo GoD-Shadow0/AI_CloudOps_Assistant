@@ -1,6 +1,14 @@
 # Hosted deployment
 
-The repository provides configuration for an independent Vercel frontend and two Railway services. Production deployment requires owner-approved accounts, domains and credentials.
+## Current demo
+
+The [Vercel production alias](https://ai-cloudops-assistant.vercel.app) points to the staging stack. The [public backend health endpoint](https://backend-staging-f0e9db30.up.railway.app/health) is on Railway. FastAPI has no public domain. The deployment uses Vercel Hobby and Railway Free. The backend connects to Neon and R2. FastAPI connects to Qdrant Cloud and the free OpenRouter model documented in [local setup](LOCAL_SETUP.md#openrouter-on-the-native-launcher).
+
+Railway service settings are configured directly. The backend runs a read-only Neon check before deployment. Migrations are administered separately. The backend is pinned to `565fa5b` and FastAPI to `f61c17d`. The frontend was deployed from `frontend/` with the Vercel CLI. A GitHub push runs CI and leaves those hosted versions unchanged.
+
+For a release, check CI for the exact revision, record the previous pins and Vercel deployment, and update only the affected services. Use `vercel deploy --prod` from the linked frontend directory for a frontend release. Rebuild when the transfer origin changes. Run the [hosted checks](TESTING.md#hosted-checks) and [release walkthrough](../README.md#demonstrate-a-release-review). If a release fails, restore the previous compatible service pins or Vercel deployment. Review schema compatibility before rolling back code.
+
+## Setting up another environment
 
 1. Use the repository root for GitHub Actions. Verify the workflow passes for the exact commit selected for deployment. Each hosted service uses its own project directory.
 2. Select an existing Neon database and test the migration chain on a nonproduction branch or restored copy. Set DATABASE_URL on the NestJS service. Use a direct connection for migration administration when required by your pooler configuration. Back up data before production migrations.

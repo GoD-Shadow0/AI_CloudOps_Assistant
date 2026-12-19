@@ -2,6 +2,8 @@
 
 ## Analysis
 
+The backend checks the private AI health endpoint before sending data. It waits up to 25 seconds for queued analysis and up to eight seconds for other operations. Only a queued analysis that receives HTTP 502 gets one automatic retry after one second. This can consume a second free model request. A timeout or rate limit does not trigger this retry. If analysis still fails, review the error before selecting **Retry analysis**.
+
 NestJS checks deployment ownership and upserts one job per log. A worker claims an eligible job with a conditional update, random lease and two-minute expiry. It fetches bytes through the storage abstraction and sends them to FastAPI over the private service boundary. A restarted worker can recover abandoned jobs. The result update must match the lease. Crashes between a successful provider call and database commit can cause a later provider call to be repeated.
 
 FastAPI counts error and warning lines, masks common credentials and private-key blocks, selects bounded signal lines plus head and tail context, and passes that excerpt as untrusted input. OpenRouter receives a JSON-schema request with deterministic temperature and required structured-output routing. Pydantic validates the response and checks evidence quotations against the excerpt. Nest independently checks the result before storing it.

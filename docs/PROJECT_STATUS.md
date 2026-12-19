@@ -1,5 +1,18 @@
 # Project status
 
+## Hosted verification · December 19, 2026
+
+The [live demo](https://ai-cloudops-assistant.vercel.app) runs on Vercel Hobby with a public Railway staging backend and a private AI service. [GitHub Actions passed](https://github.com/GoD-Shadow0/AI_CloudOps_Assistant/actions/runs/50462401977) for backend revision `565fa5b`. Local checks passed 63 backend unit tests, nine integration tests, lint and the backend build.
+
+| Area | Observed result |
+| --- | --- |
+| Browser | Registration, project and deployment creation, status update, R2 log preview and exact download, prediction, PDF generation, cited chat, mobile logout, login and saved report access passed. |
+| Analysis | A single click completed with one successful analysis POST. The live AI service was awake. A delayed local server verified startup recovery. Simulated HTTP 502 responses verified one retry and a stop after a second failure. |
+| Account separation | Two hosted sessions verified secure cookie flags, denied cross-account reads and independent dashboard totals. Neon confirmed zero temporary accounts and zero outstanding deletion jobs after cleanup. |
+| Local provider | The free staging model passed a synthetic structured analysis and evidence check. The older model below is historical. |
+
+See [hosted checks](TESTING.md#hosted-checks) for repeatable verification and [deployment](DEPLOYMENT.md) for release steps.
+
 ## Local verification · December 15, 2026
 
 Registration through report download and cited runbook search works in the local stack. The dashboard now links to recent failures. The browser test checks log preview, original file bytes and a saved report after a second login on mobile.

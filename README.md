@@ -4,6 +4,10 @@
 
 A deployment workspace for developers and operators. Track a release, attach its log, inspect evidence from an analysis, consult runbooks, and export a PDF incident review. The overview uses the signed-in user's actual projects, deployments, analyses and predictions.
 
+**[Open the live demo](https://ai-cloudops-assistant.vercel.app)** · [Create an account](https://ai-cloudops-assistant.vercel.app/register) · [Verification results](docs/PROJECT_STATUS.md)
+
+The demo connects Vercel to Railway staging. Use the [sample log](docs/examples/release.txt) and [runbook](docs/examples/runbook.txt) for the [release review](#demonstrate-a-release-review). Use synthetic data only. Uploaded logs are stored in R2 and analysis sends an excerpt to OpenRouter. The first request after inactivity can take longer while services start.
+
 ## Run this checkout
 
 For a first run, install Docker with Compose and Node.js, then run these commands in PowerShell from the directory where you want to clone the project. The setup creates local secrets and starts the app in demo mode. No cloud accounts are required.
@@ -55,4 +59,4 @@ For the hosted PostgreSQL option, see [Neon setup](docs/NEON.md). Run `npm.cmd r
 | Local development and configuration | [Setup](docs/LOCAL_SETUP.md) · [Environment](docs/ENVIRONMENT.md) |
 | AI, retrieval and risk estimates | [AI and RAG](docs/AI_AND_RAG.md) · [ML evaluation](docs/ML_MODEL.md) |
 | Verification and operations | [Testing](docs/TESTING.md) · [Security](docs/SECURITY.md) · [Deployment](docs/DEPLOYMENT.md) |
-| Delivery and outstanding external checks | [Project status](docs/PROJECT_STATUS.md) · [Engineering handover](docs/ENGINEERING_HANDOVER.md) |
+| Delivery and verification | [Project status](docs/PROJECT_STATUS.md) · [Engineering handover](docs/ENGINEERING_HANDOVER.md) |

@@ -1,5 +1,13 @@
 # Verification
 
+## Hosted checks
+
+Run `npm.cmd run check:staging` from the repository root with Node.js 22 or 24. It checks the live registration page, Railway health and the signed-out dashboard response. It needs no environment files and creates no records.
+
+For a release check on the project owner's staging deployment, run `npm.cmd run check:staging -- --isolation`. This creates two disposable accounts and one project and deployment. It verifies the session cookie flags, the owner's workspace, the second user's empty totals and denied reads of the owner's profile, project and deployment workspace. It checks the signed-in identity before deleting each test account, even if an assertion fails. An interruption or network failure can prevent cleanup. Investigate any cleanup error before rerunning. Neither check requests model inference.
+
+## Local checks
+
 From a prepared workspace, run the following in PowerShell. The backend and frontend use their checked-in npm lock files. Backend e2e and stack tests own their databases.
 
 ```powershell

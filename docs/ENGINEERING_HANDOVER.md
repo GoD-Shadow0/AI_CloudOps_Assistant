@@ -1,6 +1,8 @@
 # AI CloudOps Assistant engineering handover
 
-December 15, 2026
+December 19, 2026
+
+[Open the hosted demo](https://ai-cloudops-assistant.vercel.app) or follow the local walkthrough below. The public demo uses staging services. Use synthetic data.
 
 ## Run a release review
 
@@ -36,15 +38,17 @@ The versioned logistic regression uses historical failure rate, prior deployment
 
 Docker Compose rebuilt the application and passed the same browser workflow as the native installation. The verifier removed its disposable containers, volumes, network and application images.
 
-Both production builds and linters passed. The backend passed 52 unit tests, 9 HTTP tests and 3 Neon configuration checks. The AI service passed 17 tests. The native stack applied all eight migrations, repeated the HTTP suite and passed the Chrome workflow. With owner authorization, Prisma applied four pending migrations to the existing Neon database. The original tables matched their pre-migration counts and SHA-256 fingerprints. See the [verification record](PROJECT_STATUS.md) and [test commands](TESTING.md).
+Both production builds and linters passed. The backend passed 63 unit tests, 9 HTTP tests and 3 Neon configuration checks. The AI service passed 17 tests. The native stack applied all eight migrations, repeated the HTTP suite and passed the Chrome workflow. With owner authorization, Prisma applied four pending migrations to the existing Neon database. The original tables matched their pre-migration counts and SHA-256 fingerprints. See the [verification record](PROJECT_STATUS.md) and [test commands](TESTING.md).
 
-Local semantic retrieval ran against embedded Qdrant. Live OpenRouter checks verified log evidence and a cited runbook answer using synthetic data. The live R2 adapter check verified upload, exact byte retrieval, deletion and a subsequent 404 for one synthetic object. Qdrant Cloud passed live semantic retrieval, tenant isolation and synthetic document cleanup. The local application connected to hosted services. Public deployment remains pending. See [GitHub Actions](https://github.com/GoD-Shadow0/AI_CloudOps_Assistant/actions) for CI results.
+Local semantic retrieval ran against embedded Qdrant. Live OpenRouter checks verified log evidence and a cited runbook answer using synthetic data. The live R2 adapter check verified upload, exact byte retrieval, deletion and a subsequent 404 for one synthetic object. Qdrant Cloud passed live semantic retrieval, tenant isolation and synthetic document cleanup.
 
-## Hosted configuration still needed
+The [hosted release](PROJECT_STATUS.md#hosted-verification--december-19-2026) passed a browser walkthrough and a separate two-account isolation check. GitHub Actions passed for the deployed backend. The AI service is reachable only through Railway's private network.
 
-Use the [environment reference](ENVIRONMENT.md) and [deployment runbook](DEPLOYMENT.md) before staging.
+## Operating the staging deployment
+
+Use the [environment reference](ENVIRONMENT.md) and [deployment runbook](DEPLOYMENT.md) to reproduce these settings in a separate environment.
 
 - Provide DATABASE_URL for Neon, independent JWT_SECRET and AI_INTERNAL_TOKEN values, the private AI_SERVICE_URL and FRONTEND_ORIGIN. Give FastAPI the same internal token.
 - Configure BACKEND_URL, PUBLIC_ORIGIN and the build-time NEXT_PUBLIC_TRANSFER_ORIGIN for the frontend.
 - Select STORAGE_PROVIDER=r2 and configure bucket credentials. For remote semantic retrieval supply QDRANT_URL, QDRANT_API_KEY and EMBEDDING_MODE=semantic. For live generation set AI_MODE=openrouter, OPENROUTER_MODEL and OPENROUTER_API_KEY.
-- With owner approval, test a staging environment on Railway and Vercel using disposable data. Verify upload and deletion, provider results, tenant isolation and PDF download before production rollout.
+- Free-tier capacity and model availability may vary. The app has no shared rate limiter across replicas. Before wider use, review data retention, provider permissions, backup restoration and shared rate limiting. See [security](SECURITY.md).

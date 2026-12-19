@@ -28,7 +28,7 @@ Create a dedicated key in [OpenRouter settings](https://openrouter.ai/settings/k
 
 ```dotenv
 OPENROUTER_API_KEY=
-OPENROUTER_MODEL=meta/muse-ember-1.1:free
+OPENROUTER_MODEL=nvidia/nemotron-3.5-super-vl:free
 ```
 
 The file is ignored by Git and excluded from the AI Docker build. Shell values override file values. The two native OpenRouter commands require a model ending in `:free` that supports [structured outputs](https://openrouter.ai/docs/guides/features/structured-outputs). Availability and quotas can change.
