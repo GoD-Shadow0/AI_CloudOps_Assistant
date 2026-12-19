@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   ApiError,
   call,
@@ -20,6 +20,7 @@ import { Badge, DeployTable, Overview } from "./overview";
 import { DeploymentView, Run } from "./deployment";
 import { Chat } from "./chat";
 
+import { Pagination, ProjectPicker } from "./pagination";
 const nav: [NavIconName, string][] = [
   ["overview", "Overview"],
   ["projects", "Projects"],
@@ -32,13 +33,17 @@ const nav: [NavIconName, string][] = [
   ["settings", "Settings"],
 ];
 type Data = {
-  dashboard: Dashboard;
+  dashboard?: Dashboard;
+  total: number;
   projects: Project[];
   deployments: Deployment[];
   reports: Report[];
   user: User;
 };
 export function Workspace() {
+  return <WorkspaceView key={usePathname()} />;
+}
+function WorkspaceView() {
   const pathname = usePathname(),
     router = useRouter(),
     [page = "overview", id] = pathname.split("/").filter(Boolean);
@@ -47,24 +52,48 @@ export function Workspace() {
     [error, setError] = useState(""),
     [toast, setToast] = useState(""),
     [busy, setBusy] = useState(false);
-  const [search, setSearch] = useState(""),
-    [filter, setFilter] = useState(""),
-    [menu, setMenu] = useState(false),
+  const params = useSearchParams();
+  const q = (params.get("q") || "").slice(0, 120);
+  const current = /^[1-9]\d{0,6}$/.test(params.get("page") || "")
+    ? Number(params.get("page"))
+    : 1;
+  const limit = [20, 50].includes(Number(params.get("limit")))
+    ? Number(params.get("limit"))
+    : 10;
+  const filter = statuses.find((s) => s === params.get("status")) || "";
+  const [search, setSearch] = useState(q);
+  const [revision, refresh] = useState(0);
+  const [loading, setLoading] = useState(false);
+  const change = useCallback((next: Record<string, string>, push = false) => {
+    const url = new URL(window.location.href);
+    for (const [k, v] of Object.entries(next)) {
+      if (v) url.searchParams.set(k, v);
+      else url.searchParams.delete(k);
+    }
+    if (push) window.history.pushState(null, "", url);
+    else window.history.replaceState(null, "", url);
+  }, []);
+  useEffect(() => {
+    setSearch(q);
+  }, [q]);
+  useEffect(() => {
+    if (search === q) return;
+    const timer = setTimeout(() => change({ q: search, page: "" }), 300);
+    return () => clearTimeout(timer);
+  }, [search, q, change]);
+  const [menu, setMenu] = useState(false),
     [theme, setTheme] = useState("light");
   const [modal, setModal] = useState(""),
     dialog = useRef<HTMLDialogElement>(null);
-  const reload = useCallback(async () => {
-    const [dashboard, projects, deployments, reports, profile] =
-      await Promise.all([
-        call<Dashboard>("/dashboard"),
-        call<Project[]>("/projects"),
-        call<Deployment[]>("/deployments"),
-        call<Report[]>("/reports"),
-        call<{ userId: string }>("/auth/profile"),
-      ]);
-    const user = await call<User>("/users/" + profile.userId);
-    return { dashboard, projects, deployments, reports, user };
-  }, []);
+  const query = new URLSearchParams({
+    view: page,
+    page: String(current),
+    limit: String(limit),
+    q,
+  });
+  if (filter) query.set("status", filter);
+  if (id) query.set("id", id);
+  const endpoint = "/workspace?" + query;
   const fail = useCallback(
     (e: unknown) => {
       if (e instanceof ApiError && e.status === 401) {
@@ -75,47 +104,50 @@ export function Workspace() {
     [router],
   );
   useEffect(() => {
-    let live = true;
-    if (auth) setData(null);
-    else
-      reload()
-        .then((v) => {
-          if (live) setData(v);
-        })
-        .catch((e) => {
-          if (live) fail(e);
-        });
-    return () => {
-      live = false;
-    };
-  }, [auth, reload, fail]);
-  const working = data?.deployments.some((d) =>
-    ["PENDING", "PROCESSING"].includes(d.logFile?.analysis?.status || ""),
-  );
-  useEffect(() => {
-    if (!working || auth) return;
-    let live = true;
-    const timer = setInterval(() => {
-      reload()
-        .then((v) => {
-          if (live) setData(v);
-        })
-        .catch((e) => {
-          if (live) fail(e);
-        });
-    }, 3000);
-    return () => {
-      live = false;
-      clearInterval(timer);
-    };
-  }, [working, auth, fail, reload]);
-  useEffect(() => {
-    setSearch("");
-    setFilter("");
-    setMenu(false);
-    setModal("");
+    if (auth) return;
+    const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout>;
+    setLoading(true);
     setError("");
-  }, [pathname]);
+    async function load() {
+      try {
+        const v = await call<Data>(
+          endpoint,
+          "GET",
+          undefined,
+          controller.signal,
+        );
+        if (controller.signal.aborted) return;
+        const last = Math.max(1, Math.ceil(v.total / limit));
+        if (current > last) {
+          change({ page: String(last) });
+          return;
+        }
+        setData(v);
+        if (
+          v.deployments.some((d) =>
+            ["PENDING", "PROCESSING"].includes(
+              d.logFile?.analysis?.status || "",
+            ),
+          ) ||
+          v.dashboard?.analyses.some((a) =>
+            ["PENDING", "PROCESSING"].includes(a.status),
+          )
+        ) {
+          timer = setTimeout(() => void load(), 3000);
+        }
+      } catch (e) {
+        if (!controller.signal.aborted) fail(e);
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    }
+    void load();
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+    };
+  }, [endpoint, auth, revision, fail, current, limit, change]);
   useEffect(() => {
     setTheme(localStorage.getItem("cloudops-theme") || "light");
   }, []);
@@ -135,7 +167,8 @@ export function Workspace() {
     try {
       await work();
       if (message) {
-        setData(await reload());
+        setLoading(true);
+        refresh((i) => i + 1);
         setToast(message);
       }
     } catch (e) {
@@ -160,37 +193,62 @@ export function Workspace() {
     ? (page === "projects" ? project?.name : "Deployment review") ||
       "Resource unavailable"
     : nav.find(([s]) => s === page)?.[1] || "Page unavailable";
-  const rows = data.deployments.filter(
-    (d) =>
-      (!filter || d.status === filter) &&
-      [d.project.name, d.id, d.environment, d.logFile?.originalName]
-        .join(" ")
-        .toLowerCase()
-        .includes(search.toLowerCase()),
-  );
+  const rows = data.deployments;
+  const paged =
+    page === "projects" ||
+    (!id &&
+      ["logs", "analysis", "predictions", "reports", "deployments"].includes(
+        page,
+      ));
   const tools = (
     <div className="tools">
       <label className="search">
         <NavIcon name="search" />
         <input
           aria-label="Search workspace list"
-          placeholder="Search…"
+          maxLength={120}
+          type="search"
+          placeholder={
+            page === "projects" && !id
+              ? "Search projects"
+              : page === "reports"
+                ? "Search reports"
+                : "Project, environment, log or ID"
+          }
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
       </label>
-      {page !== "projects" && (
+      {(page !== "projects" || id) && page !== "reports" && (
         <select
           aria-label="Filter status"
           value={filter}
-          onChange={(e) => setFilter(e.target.value)}
+          onChange={(e) => change({ status: e.target.value, page: "" })}
         >
-          <option value="">All statuses</option>
+          <option value="">All deployment statuses</option>
           {statuses.map((s) => (
             <option key={s}>{s}</option>
           ))}
         </select>
       )}
+      {(search || filter) && (
+        <button
+          className="secondary"
+          onClick={() => {
+            setSearch("");
+            change({ page: "", q: "", status: "" });
+          }}
+        >
+          Clear filters
+        </button>
+      )}
+      <span className="result-count" aria-live="polite">
+        {loading || search !== q
+          ? "Updating…"
+          : data.total.toLocaleString() +
+            " " +
+            (data.total === 1 ? "result" : "results")}
+      </span>
     </div>
   );
   const createProject = modal === "project" || modal === "edit";
@@ -276,10 +334,7 @@ export function Workspace() {
             )}
             {((page === "deployments" && !id) ||
               (page === "projects" && project)) && (
-              <button
-                onClick={() => setModal("deployment")}
-                disabled={!data.projects.length}
-              >
+              <button onClick={() => setModal("deployment")} disabled={busy}>
                 <NavIcon name="plus" />
                 New deployment
               </button>
@@ -293,41 +348,32 @@ export function Workspace() {
               </button>
             </div>
           )}
-          {page === "overview" && (
+          {page === "overview" && data.dashboard && (
             <Overview data={data.dashboard} deployments={data.deployments} />
           )}
           {page === "projects" && !id && (
             <>
               {tools}
               <div className="project-grid">
-                {data.projects
-                  .filter((p) =>
-                    p.name.toLowerCase().includes(search.toLowerCase()),
-                  )
-                  .map((p) => (
-                    <Link
-                      className="panel project-card"
-                      key={p.id}
-                      href={"/projects/" + p.id}
-                    >
-                      <span className="project-icon">
-                        <NavIcon name="projects" />
-                      </span>
-                      <h2>{p.name}</h2>
-                      <p>{p.description || "No description"}</p>
-                      <small>
-                        {
-                          data.deployments.filter((d) => d.projectId === p.id)
-                            .length
-                        }{" "}
-                        deployments · {date(p.createdAt)}
-                      </small>
-                    </Link>
-                  ))}
+                {data.projects.map((p) => (
+                  <Link
+                    className="panel project-card"
+                    key={p.id}
+                    href={"/projects/" + p.id}
+                  >
+                    <span className="project-icon">
+                      <NavIcon name="projects" />
+                    </span>
+                    <h2>{p.name}</h2>
+                    <p>{p.description || "No description"}</p>
+                    <small>
+                      {p._count?.deployments ?? 0} deployments ·{" "}
+                      {date(p.createdAt)}
+                    </small>
+                  </Link>
+                ))}
               </div>
-              {!data.projects.some((p) =>
-                p.name.toLowerCase().includes(search.toLowerCase()),
-              ) && (
+              {!data.projects.length && (
                 <div className="panel empty">
                   {search
                     ? "No matching projects."
@@ -355,8 +401,14 @@ export function Workspace() {
               </section>
               <section className="panel">
                 <h2>Deployment history</h2>
+                {tools}
                 <DeployTable
-                  rows={data.deployments.filter((d) => d.projectId === id)}
+                  rows={rows}
+                  empty={
+                    filter || q
+                      ? "No matching deployments."
+                      : "No deployments yet."
+                  }
                 />
               </section>
             </>
@@ -377,7 +429,12 @@ export function Workspace() {
             ["deployments", "analysis", "predictions", "logs"].includes(
               page,
             ) && (
-              <DeploymentView key={id} row={deployment} run={run} busy={busy} />
+              <DeploymentView
+                key={id}
+                row={deployment}
+                run={run}
+                busy={busy || loading}
+              />
             )}
           {!id && ["logs", "analysis", "predictions"].includes(page) && (
             <>
@@ -430,6 +487,7 @@ export function Workspace() {
               </section>
             </>
           )}
+          {page === "reports" && tools}
           {page === "reports" && (
             <section className="panel">
               {data.reports.length ? (
@@ -449,11 +507,25 @@ export function Workspace() {
                 ))
               ) : (
                 <div className="empty">
-                  Generate a report from a deployment with a completed
-                  prediction. <Link href="/deployments">Open deployments</Link>
+                  {q
+                    ? "No matching reports."
+                    : "Generate a report from a deployment with a completed prediction."}{" "}
+                  <Link href="/deployments">Open deployments</Link>
                 </div>
               )}
             </section>
+          )}
+          {paged && (
+            <Pagination
+              page={current}
+              limit={limit}
+              total={data.total}
+              onPage={(n) => {
+                change({ page: String(n) }, true);
+                window.scrollTo(0, 0);
+              }}
+              onSize={(n) => change({ limit: String(n), page: "" })}
+            />
           )}
           {page === "chat" && <Chat run={run} busy={busy} />}
           {page === "settings" && (
@@ -597,16 +669,7 @@ export function Workspace() {
               </>
             ) : (
               <>
-                <label>
-                  Project
-                  <select name="projectId" required defaultValue={project?.id}>
-                    {data.projects.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                <ProjectPicker project={project} />
                 <label>
                   Environment
                   <input

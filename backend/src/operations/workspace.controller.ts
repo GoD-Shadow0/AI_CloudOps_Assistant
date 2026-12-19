@@ -16,6 +16,7 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth/jwt-auth.guard';
 import { AiClient } from './ai-client';
 import type { Identity } from '../auth/identity';
 import { WorkspaceService } from './workspace.service';
+import { WorkspacePages } from './workspace-pages';
 import { DeploymentStatus } from '../../generated/prisma/enums';
 class DocumentDto {
   @IsString() @Length(1, 140) title: string;
@@ -29,8 +30,13 @@ class QuestionDto {
 export class WorkspaceController {
   constructor(
     private workspace: WorkspaceService,
+    private pages: WorkspacePages,
     private ai: AiClient,
   ) {}
+  @Get('workspace')
+  page(@Request() r: Identity, @Query() query: Record<string, unknown>) {
+    return this.pages.load(r.user.userId, query);
+  }
   @Get('dashboard') dashboard(@Request() r: Identity) {
     return this.workspace.dashboard(r.user.userId);
   }

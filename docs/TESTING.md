@@ -8,6 +8,8 @@ For a release check on the project owner's staging deployment, run `npm.cmd run 
 
 ## Local checks
 
+The local Playwright pagination test creates 12 deployments in the disposable stack. It checks that a list opens with one gateway request, then exercises next and last pages, refresh, search, page size, status filters and the project history on a 375-pixel viewport. The backend integration suite covers tied timestamps, literal wildcard searches, invalid filters, ownership boundaries and dashboard totals.
+
 From a prepared workspace, run the following in PowerShell. The backend and frontend use their checked-in npm lock files. Backend e2e and stack tests own their databases.
 
 ```powershell

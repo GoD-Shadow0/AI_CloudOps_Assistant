@@ -1,4 +1,5 @@
 export type Project = {
+  _count?: { deployments: number };
   id: string;
   name: string;
   description: string | null;
@@ -95,10 +96,12 @@ export async function call<T>(
   route: string,
   method = "GET",
   input?: unknown,
+  signal?: AbortSignal,
 ): Promise<T> {
   const form = input instanceof FormData;
   const res = await fetch("/api/gateway" + route, {
     method,
+    signal,
     cache: "no-store",
     headers: input && !form ? { "Content-Type": "application/json" } : {},
     body: input ? (form ? input : JSON.stringify(input)) : undefined,

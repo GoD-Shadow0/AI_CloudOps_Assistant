@@ -29,8 +29,18 @@ Local NestJS base URL: `http://127.0.0.1:3001`. Send JSON except for log uploads
 | POST /deployments/:id/reports | Requires a prediction. Captures an immutable report snapshot and returns report metadata |
 | GET /reports, GET /reports/:id/download | List owned reports or render the stored snapshot as PDF |
 | GET /dashboard | Totals, status counts, recent deployments/logs/analyses, seven UTC days of trends and risk category counts |
+| GET /workspace | Signed-in user's current view, filtered and paged on the server. See below. |
 
 The frontend's `POST /api/gateway/logout` clears its session cookie. Standalone clients discard their JWT. A previously copied bearer token remains valid until expiry or account deletion.
+
+## Workspace pages
+
+`GET /workspace?view=deployments&page=2&limit=10&status=FAILED&q=stage` returns the second page of matching deployments for the authenticated user. The response includes the user's public profile, arrays named `projects`, `deployments`, and `reports`, and the filtered `total`. Unused arrays are empty. The overview also includes `dashboard` and the latest three failures.
+
+- Use `view=projects`, `deployments`, `logs`, `analysis`, `predictions`, or `reports` for lists. Specify a project ID with `view=projects&id=...` for its deployment history. A deployment ID on a deployment-related view loads full details. The `overview`, `settings` and `chat` views do not use pagination.
+- Pages start at 1. Limits are 10 (default), 20 or 50. Results sort by creation time and then ID, newest first. Inserts or deletions can shift results between page requests.
+- Search up to 120 characters using `q`. Project lists search names, reports search titles and deployment lists search project names, environments, filenames and deployment IDs. Status filters refer to deployment status. Filtering precedes pagination.
+- The original collection endpoints retain their existing response format. Use the workspace endpoint to bound list payloads.
 
 ## Log upload
 

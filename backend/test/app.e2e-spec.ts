@@ -25,5 +25,5 @@ describe('AppController (e2e)', () => {
 
   afterEach(async () => {
     await app.close();
-  });
+  }, 25000); // Shutdown waits for pending storage cleanup, including AI readiness.
 });

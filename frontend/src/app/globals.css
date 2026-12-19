@@ -146,7 +146,7 @@ pre {
   --ink: #e9f4eb;
   --muted: #b1c4b7;
   --line: #354a40;
-  --accent: #288566;
+  --accent: #197354;
   --soft: #294c3b;
   --shadow: none;
 }
@@ -850,6 +850,173 @@ dialog::backdrop {
   .chat-grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+.content {
+  grid-template-columns: minmax(0, 1fr);
+}
+.shell[data-theme="dark"] a:not(.secondary, .project-card, .wordmark),
+.shell[data-theme="dark"] :is(.avatar, .project-icon) {
+  color: #91e4c0;
+}
+.page-head h1 {
+  overflow-wrap: anywhere;
+}
+.page-head button {
+  flex-shrink: 0;
+}
+.panel > .tools {
+  margin-block: 1rem;
+}
+.tools .search {
+  min-height: 2.75rem;
+  min-width: 0;
+  flex: 1 1 17rem;
+  max-width: 25rem;
+  padding-right: 0.5rem;
+}
+.tools .search input {
+  width: 100%;
+  min-width: 0;
+}
+.tools .search:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--soft);
+}
+.tools .search input:focus-visible {
+  outline: none;
+}
+.tools select {
+  min-height: 2.75rem;
+}
+.result-count,
+.pager {
+  color: var(--muted);
+  font-size: 0.88rem;
+  font-variant-numeric: tabular-nums;
+}
+.result-count {
+  margin-left: auto;
+}
+.pager,
+.pager label,
+.page-buttons {
+  display: flex;
+  align-items: center;
+}
+.pager {
+  flex-wrap: wrap;
+  gap: 0.9rem;
+  justify-content: space-between;
+  padding-bottom: 0.75rem;
+}
+.pager label {
+  margin-left: auto;
+  color: inherit;
+  font-size: inherit;
+  gap: 0.5rem;
+  font-weight: 500;
+}
+.pager select {
+  padding: 0.42rem;
+  width: auto;
+}
+.page-buttons {
+  gap: 0.25rem;
+}
+.page-buttons button {
+  padding: 0;
+  width: 2.3rem;
+  height: 2.4rem;
+  font-weight: 550;
+  color: var(--ink);
+  background: var(--surface);
+  border-color: var(--line);
+}
+.page-buttons button:not([aria-label^="Page "]) {
+  font-size: 1.25rem;
+}
+.page-buttons button[aria-current] {
+  background: var(--accent);
+  color: white;
+  border-color: var(--accent);
+}
+.page-buttons button:hover:not(:disabled, [aria-current]) {
+  background: var(--soft);
+}
+.table-scroll tbody tr:hover,
+.table-scroll tbody tr:focus-within {
+  background: var(--bg);
+}
+.table-scroll tr:last-child td {
+  border-bottom: none;
+}
+.project-card p {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+@media (max-width: 620px) {
+  .pager {
+    gap: 0.8rem;
+  }
+  .page-buttons {
+    flex-basis: 100%;
+    justify-content: space-between;
+  }
+  .page-buttons button {
+    width: min(11vw, 2.75rem);
+    height: 2.75rem;
+  }
+  .tools {
+    gap: 0.6rem;
+  }
+  .tools .search {
+    max-width: none;
+    flex-basis: 100%;
+  }
+  .tools select {
+    max-width: 100%;
+    font-size: 0.88rem;
+  }
+  .table-scroll table {
+    min-width: 0;
+  }
+  .table-scroll thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .table-scroll tbody {
+    display: block;
+  }
+  .table-scroll tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.5rem;
+    padding: 0.95rem 0;
+  }
+  .table-scroll tbody tr + tr {
+    border-top: 1px solid var(--line);
+  }
+  .table-scroll td {
+    padding: 0;
+    border: 0;
+    overflow-wrap: anywhere;
+  }
+  .table-scroll td:nth-child(3) {
+    grid-area: 1 / 2;
+    text-align: right;
+  }
+  .table-scroll td:nth-child(even) {
+    color: var(--muted);
+    font-size: 0.84rem;
+  }
+  .table-scroll td:last-child {
+    text-align: right;
   }
 }
 @media (prefers-reduced-motion: reduce) {

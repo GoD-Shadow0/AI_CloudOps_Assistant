@@ -186,10 +186,14 @@ export class WorkspaceService {
           where: { analysis: { logFile: { deployment: where } } },
           _count: true,
         }),
-        this.db.deployment.findMany({
-          where: { ...where, createdAt: { gte: start } },
-          select: { status: true, createdAt: true },
-        }),
+        this.db.$queryRaw<{ day: string; success: number; failed: number }[]>`
+          SELECT to_char(d."createdAt", 'YYYY-MM-DD') AS day,
+            count(*) FILTER (WHERE d.status = 'SUCCESS')::int AS success,
+            count(*) FILTER (WHERE d.status = 'FAILED')::int AS failed
+          FROM "Deployment" d JOIN "Project" p ON p.id = d."projectId"
+          WHERE p."userId" = ${userId} AND d."createdAt" >= ${start}::timestamp
+          GROUP BY 1
+        `,
       ]);
     const daily = Array.from({ length: 7 }, (_, i) => ({
       date: new Date(start.getTime() + i * 86400000).toISOString().slice(0, 10),
@@ -197,11 +201,11 @@ export class WorkspaceService {
       failed: 0,
     }));
     for (const e of events) {
-      const d = daily.find(
-        (day) => day.date === e.createdAt.toISOString().slice(0, 10),
-      );
-      if (d && e.status === 'SUCCESS') d.success++;
-      if (d && e.status === 'FAILED') d.failed++;
+      const d = daily.find((day) => day.date === e.day);
+      if (d) {
+        d.success = e.success;
+        d.failed = e.failed;
+      }
     }
     const total = (status: DeploymentStatus) =>
       counts.find((c) => c.status === status)?._count || 0;

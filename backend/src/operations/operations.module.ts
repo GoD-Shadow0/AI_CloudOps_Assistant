@@ -2,6 +2,7 @@ import { APP_INTERCEPTOR } from '@nestjs/core';
 import { CleanupService } from './cleanup.service';
 import { WorkspaceController } from './workspace.controller';
 import { WorkspaceService } from './workspace.service';
+import { WorkspacePages } from './workspace-pages';
 import { Module } from '@nestjs/common';
 import { PrismaModule } from '../prisma/prisma.module';
 import { StorageModule } from '../storage/storage.module';
@@ -16,6 +17,7 @@ import { OperationsController } from './operations.controller';
     AiClient,
     AnalysisService,
     WorkspaceService,
+    WorkspacePages,
     CleanupService,
     { provide: APP_INTERCEPTOR, useExisting: CleanupService },
   ],
