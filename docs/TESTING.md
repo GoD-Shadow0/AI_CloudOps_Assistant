@@ -1,5 +1,15 @@
 # Verification
 
+## Offline backup and recovery
+
+Run `npm.cmd run test:recovery` after installing backend dependencies. The drill builds a disposable PGlite database from the migrations, seeds all nine tables, saves a compressed database image in memory, closes the source and restores into a new instance. It compares every row before exercising cascades and both cleanup triggers on the restored fixture. CI also runs this drill.
+
+This tests the local database image format and application relationships. It creates no persistent live backup and does not verify Neon point-in-time restore, R2 object recovery, or Qdrant recovery. Keep any real recovery environment isolated from application workers and production storage credentials.
+
+## Shared throttling
+
+The integration suite uses a test-only endpoint on two Nest applications. Eight concurrent requests share a budget of three. The test requires three successes, five HTTP 429 responses, a Retry-After header and successful quota reset after expiry. PGlite uses one database connection. The native stack runs the same test with two independent connection pools. Avoid exhausting the public login budget for testing.
+
 ## Hosted checks
 
 Run `npm.cmd run check:staging` from the repository root with Node.js 22 or 24. It checks the live registration page, Railway health and the signed-out dashboard response. It needs no environment files and creates no records.

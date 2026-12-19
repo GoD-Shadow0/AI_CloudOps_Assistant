@@ -7,6 +7,14 @@ datasource db {
   provider = "postgresql"
 }
 
+model RateLimit {
+  key       String   @id
+  hits      Int
+  expiresAt DateTime @db.Timestamptz(3)
+
+  @@index([expiresAt])
+}
+
 model User {
   id        String    @id @default(cuid())
   name      String

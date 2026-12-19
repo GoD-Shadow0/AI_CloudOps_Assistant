@@ -10,6 +10,7 @@
     "local:full": "node backend/scripts/local.mjs --qdrant --r2 --openrouter",
     "local:neon": "node backend/scripts/local.mjs --neon --qdrant --r2 --openrouter",
     "check:neon": "node backend/scripts/check-neon.mjs",
+    "test:recovery": "node backend/scripts/test-recovery.mjs",
     "check:staging": "node scripts/check-staging.mjs",
     "check:qdrant": "node backend/scripts/local.mjs --check-qdrant",
     "check:r2": "node backend/scripts/check-r2.mjs",

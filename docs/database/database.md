@@ -23,6 +23,7 @@ erDiagram
 | Prediction | Unique analysis ID, input features, bounded failure and success probabilities, category, model version, training provenance and creation time |
 | Report | Owner, deployment, title, immutable JSON snapshot and generation time, indexed by owner and time |
 | PendingDeletion | Internal composite key (kind, key) and indexed retry timestamp for durable external cleanup |
+| RateLimit | Shared per-handler counter keyed by digest, with an indexed server-clock expiry. Added by migration nine. |
 
 Deleting a user or project cascades to its relational children. PostgreSQL triggers enqueue log-object deletion and user-document cleanup in the same transaction as the deletion. The worker performs idempotent cleanup after commit and retries later on service failure. Original log contents reside in local storage or R2. Generated PDFs are rendered from report snapshots on download. Semantic document chunks and vectors reside in Qdrant.
 

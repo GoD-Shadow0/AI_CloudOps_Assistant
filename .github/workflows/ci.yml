@@ -26,13 +26,14 @@ jobs:
       - run: npx --no-install prisma generate
         working-directory: backend
       - run: python -m venv ai-service/.venv && ai-service/.venv/bin/pip install -r ai-service/requirements-dev.txt
-      - run: .venv/bin/python -m ruff check app tests train.py && .venv/bin/python -m ruff format --check app tests train.py
+      - run: .venv/bin/python -m ruff check app tests train.py evaluate_releases.py && .venv/bin/python -m ruff format --check app tests train.py evaluate_releases.py
         working-directory: ai-service
       - run: .venv/bin/python -m pytest -q
         working-directory: ai-service
       - run: npm --prefix backend run lint && npm --prefix frontend run lint
       - run: npm --prefix backend test -- --runInBand
       - run: node --test backend/scripts/neon.test.mjs
+      - run: npm run test:recovery
       - run: npm --prefix backend run test:e2e
       - run: npm run build
       - run: npx --no-install playwright install --with-deps chromium

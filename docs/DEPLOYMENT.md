@@ -6,7 +6,7 @@ The [Vercel production alias](https://ai-cloudops-assistant.vercel.app) points t
 
 Railway service settings are configured directly. The backend runs a read-only Neon check before deployment. Migrations are administered separately. The paginated release uses `92adbe3` for NestJS and the Vercel frontend and `f61c17d` for FastAPI. The frontend was deployed from `frontend/` with the Vercel CLI. A GitHub push runs CI and leaves those hosted versions unchanged.
 
-Deploy the backend first. The paginated frontend requires `GET /workspace`, which returns 401 for a signed-out request. When reverting to a backend without that endpoint, restore the earlier frontend first. This release requires no database migration.
+Deploy the backend first. The paginated frontend requires `GET /workspace`, which returns 401 for a signed-out request. When reverting to a backend without that endpoint, restore the earlier frontend first. The subsequent shared limiter requires migration nine before backend deployment. Keep the table during a code rollback.
 
 For a release, check CI for the exact revision, record the previous pins and Vercel deployment, and update only the affected services. Use `vercel deploy --prod` from the linked frontend directory for a frontend release. Rebuild when the transfer origin changes. Run the [hosted checks](TESTING.md#hosted-checks) and [release walkthrough](../README.md#demonstrate-a-release-review). If a release fails, restore the previous compatible service pins or Vercel deployment. Review schema compatibility before rolling back code.
 
@@ -21,4 +21,4 @@ For a release, check CI for the exact revision, record the previous pins and Ver
 
 The Railway configuration files live within their service directories. When configuring a monorepo, point Railway at each service's config file path explicitly if its project settings require it. Inspect the effective pre-deploy and health-check settings before releasing. [Railway configuration](https://docs.railway.com/reference/config-as-code) · [Vercel function limits](https://vercel.com/docs/functions/limitations)
 
-R2 uses the account's R2 S3-compatible endpoint, region auto and Signature V4 via aws4fetch. The application does not require AWS services or an AWS SDK. Qdrant local mode and the PostgreSQL job queue keep local infrastructure small. Redis/Upstash is optional future infrastructure for shared rate limits or higher-throughput job coordination. [Cloudflare R2 API](https://developers.cloudflare.com/r2/api/s3/api/)
+R2 uses the account's R2 S3-compatible endpoint, region auto and Signature V4 via aws4fetch. The application does not require AWS services or an AWS SDK. Qdrant local mode and the PostgreSQL job queue keep local infrastructure small. PostgreSQL shares rate limits. Redis remains optional for higher-throughput workloads. [Cloudflare R2 API](https://developers.cloudflare.com/r2/api/s3/api/)

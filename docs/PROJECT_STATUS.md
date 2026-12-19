@@ -1,5 +1,11 @@
 # Project status
 
+## Shared limits, recovery and model evaluation · December 19, 2026
+
+The backend now shares PostgreSQL counters across replicas. Both Neon connection paths verified the nine migration checksums. The integration suite exercised two application instances with independent PostgreSQL pools. The offline backup drill restored all nine fixture tables and verified cascades and cleanup triggers. A live provider recovery drill remains outstanding.
+
+The [real staging replay](ML_MODEL.md) scored six of eight releases correctly. It missed the only failure and underperformed always predicting success. It remains an advisory synthetic model.
+
 ## Hosted verification · December 19, 2026
 
 The [live demo](https://ai-cloudops-assistant.vercel.app) runs on Vercel Hobby with a public Railway staging backend and a private AI service. [GitHub Actions passed](https://github.com/GoD-Shadow0/AI_CloudOps_Assistant/actions/runs/50464673090) for release `92adbe3`. Checks included 63 backend unit tests, ten integration tests, both builds, lint, the local stack and Docker Compose.

@@ -1,4 +1,8 @@
 import { APP_GUARD } from '@nestjs/core';
+import { JwtService } from '@nestjs/jwt';
+import type { Request } from 'express';
+import { SharedThrottle, tracker } from './shared-throttle';
+import { PrismaService } from './prisma/prisma.service';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { Module } from '@nestjs/common';
 import { AppController } from './app.controller';
@@ -14,7 +18,15 @@ import { OperationsModule } from './operations/operations.module';
 
 @Module({
   imports: [
-    ThrottlerModule.forRoot([{ ttl: 60000, limit: 240 }]),
+    ThrottlerModule.forRootAsync({
+      imports: [PrismaModule, AuthModule],
+      inject: [PrismaService, JwtService],
+      useFactory: (db: PrismaService, jwt: JwtService) => ({
+        throttlers: [{ ttl: 60000, limit: 240 }],
+        getTracker: (req) => tracker(jwt, req as Request),
+        storage: new SharedThrottle(db),
+      }),
+    }),
     PrismaModule,
     UsersModule,
     AuthModule,
